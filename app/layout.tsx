@@ -7,6 +7,9 @@ export const metadata: Metadata = {
     'Califica prospectos en automático con un SDR de IA en tiempo real y gestiona tu pipeline con un Mini-CRM con seguridad Supabase RLS.',
   keywords: ['CRM B2B', 'IA SDR', 'Captura de Leads', 'Supabase RLS', 'Next.js 14', 'Kanban'],
   authors: [{ name: 'LeadAI Team' }],
+  icons: {
+    icon: '/favicon.svg',
+  },
 };
 
 export const viewport: Viewport = {

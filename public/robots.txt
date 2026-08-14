@@ -1,0 +1,5 @@
+# Allow crawling of all pages
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dashboard/
