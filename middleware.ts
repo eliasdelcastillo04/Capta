@@ -1,18 +1,20 @@
-import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  });
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  const isDashboardRoute = pathname.startsWith('/dashboard');
+  const isLoginRoute = pathname.startsWith('/login');
+
+  // Si no es ruta protegida ni login, continuar de inmediato sin overhead
+  if (!isDashboardRoute && !isLoginRoute) {
+    return NextResponse.next();
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Si las variables de Supabase no están configuradas o son valores placeholder por defecto,
-  // permite la navegación sin interrumpir ni crashear el middleware en Vercel Edge.
+  // Si las credenciales no están configuradas en Vercel, permitir navegación demo libre
   const isConfigured =
     Boolean(supabaseUrl) &&
     Boolean(supabaseAnonKey) &&
@@ -21,69 +23,45 @@ export async function middleware(request: NextRequest) {
     supabaseUrl?.startsWith('https://');
 
   if (!isConfigured) {
-    return response;
+    return NextResponse.next();
   }
 
-  try {
-    const supabase = createServerClient(supabaseUrl!, supabaseAnonKey!, {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet: { name: string; value: string; options?: any }[]) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({
-            request,
-          });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    });
+  // Verificación de cookies de sesión de Supabase (sb-*-auth-token) en Edge Runtime
+  const allCookies = request.cookies.getAll();
+  const hasSupabaseSession = allCookies.some(
+    (cookie) =>
+      cookie.name.startsWith('sb-') ||
+      cookie.name.includes('supabase-auth-token') ||
+      cookie.name.includes('auth-token')
+  );
 
-    // Refrescar y validar sesión
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-
-    const isDashboardRoute = request.nextUrl.pathname.startsWith('/dashboard');
-    const isLoginRoute = request.nextUrl.pathname.startsWith('/login');
-
-    // Redirigir a login si intenta acceder al dashboard sin sesión activa
-    if (isDashboardRoute && (!user || error)) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/login';
-      url.searchParams.set('redirect', request.nextUrl.pathname);
-      return NextResponse.redirect(url);
-    }
-
-    // Redirigir al dashboard si ya está autenticado e intenta ir a login
-    if (isLoginRoute && user && !error) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/dashboard';
-      return NextResponse.redirect(url);
-    }
-
-    return response;
-  } catch (err) {
-    // Si ocurre un fallo de red / DNS o credenciales en Edge, permitir continuar sin error 500
-    console.error('Middleware Supabase Auth Warning:', err);
-    return response;
+  // Redirigir a login si intenta ingresar al dashboard sin sesión activa
+  if (isDashboardRoute && !hasSupabaseSession) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/login';
+    loginUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(loginUrl);
   }
+
+  // Redirigir al dashboard si ya tiene sesión iniciada e intenta ir a login
+  if (isLoginRoute && hasSupabaseSession) {
+    const dashboardUrl = request.nextUrl.clone();
+    dashboardUrl.pathname = '/dashboard';
+    return NextResponse.redirect(dashboardUrl);
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
+     * Match all request paths except for:
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public static assets
+     * - favicon.ico, favicon.svg
+     * - public static assets (svg, png, jpg, jpeg, gif, webp, txt, ico)
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt)$).*)',
   ],
 };
-
