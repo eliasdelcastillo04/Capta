@@ -228,10 +228,10 @@ export function ChatWidget({
   const progressPercent = isQualified ? 100 : Math.min(Math.round((stepsCount / 3) * 100), 90);
 
   return (
-    <div className={cn('fixed bottom-5 right-5 z-50 flex flex-col items-end', className)}>
+    <div className={cn('fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end', className)}>
       {/* Ventana de Chat Flotante */}
       {isOpen && (
-        <div className="mb-3 flex h-[580px] w-[390px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-2xl transition-all duration-300 animate-fade-in-up dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="mb-2 sm:mb-3 flex h-[82vh] max-h-[580px] w-[390px] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-border/90 bg-card shadow-2xl transition-all duration-300 animate-fade-in-up dark:border-zinc-800 dark:bg-zinc-950">
           {/* Header */}
           <div className="flex items-center justify-between bg-zinc-900 px-4 py-3 text-white dark:bg-zinc-950 border-b border-zinc-800">
             <div className="flex items-center space-x-3">

@@ -19,6 +19,7 @@ import {
   Command,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { exportToCSV } from '@/lib/export-csv';
 
 interface KanbanBoardProps {
   initialLeads: Lead[];
@@ -180,28 +181,20 @@ export function KanbanBoard({ initialLeads, tenantId }: KanbanBoardProps) {
 
   // Exportar leads a CSV
   const handleExportCSV = () => {
-    const headers = ['ID', 'Nombre', 'Telefono', 'Presupuesto', 'Estado', 'Resumen IA', 'Fecha'];
-    const rows = leads.map((l) => [
-      l.id,
-      `"${l.name.replace(/"/g, '""')}"`,
-      `"${l.phone}"`,
-      `"${l.budget || ''}"`,
-      l.status,
-      `"${(l.ai_summary || '').replace(/"/g, '""')}"`,
-      l.created_at,
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `leads_export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportToCSV(
+      filteredLeads.length > 0 ? filteredLeads : leads,
+      [
+        { header: 'ID', accessor: (l) => l.id },
+        { header: 'Nombre', accessor: (l) => l.name },
+        { header: 'Teléfono', accessor: (l) => l.phone },
+        { header: 'Presupuesto', accessor: (l) => l.budget || 'No especificado' },
+        { header: 'Estado', accessor: (l) => l.status },
+        { header: 'Prioridad', accessor: (l) => l.priority || 'alta' },
+        { header: 'Resumen IA', accessor: (l) => l.ai_summary || '' },
+        { header: 'Fecha de Captura', accessor: (l) => new Date(l.created_at).toLocaleString() },
+      ],
+      `leads_crm_${new Date().toISOString().slice(0, 10)}.csv`
+    );
   };
 
   return (

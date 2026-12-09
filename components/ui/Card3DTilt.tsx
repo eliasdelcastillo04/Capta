@@ -32,6 +32,10 @@ export function Card3DTilt({
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!cardRef.current) return;
+      // Disable 3D tilt on touch devices to ensure smooth native scrolling
+      if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) {
+        return;
+      }
 
       const rect = cardRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
